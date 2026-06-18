@@ -176,10 +176,20 @@ private:
     cl::Buffer* d_cl_buffer_1;
     cl::Buffer* d_cl_buffer_2;
     cl::Buffer* d_cl_buffer_magnitude;
+    cl::Kernel d_kernel_mult_vectors;
+    cl::Kernel d_kernel_magnitude_squared_offset;
+    cl::Kernel d_kernel_mult_vectors_batched;
+    cl::Kernel d_kernel_argmax_magnitude;
+    cl::Buffer* d_cl_buffer_argmax_mag;
+    cl::Buffer* d_cl_buffer_argmax_bin;
+    cl::Buffer* d_cl_buffer_argmax_idx;
     cl::Buffer** d_cl_buffer_grid_doppler_wipeoffs;
     cl::CommandQueue* d_cl_queue;
     clFFT_Plan d_cl_fft_plan;
     cl_int d_cl_fft_batch_size;
+    cl::Buffer* d_cl_buffer_grid_doppler_wipeoffs_batched;
+    cl::Kernel d_kernel_mult_code_batched;
+    cl::Kernel d_kernel_magnitude_squared_batched;
 
     std::string d_satellite_str;
     const Acq_Conf d_acq_params;

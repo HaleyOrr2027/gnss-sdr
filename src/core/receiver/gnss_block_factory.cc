@@ -501,6 +501,13 @@ std::unique_ptr<AcquisitionInterface> get_acq_block(
             return std::make_unique<PcpsAcquisitionAdapterCustom>(configuration, role, implementation, in_streams, out_streams, GPS_1C);
         }
 #endif
+
+#if ENABLE_CUDA
+    else if (implementation == "GPS_L1_CA_PCPS_CUDA_Acquisition")
+        {
+            return std::make_unique<PcpsAcquisitionAdapterCustom>(configuration, role, implementation, in_streams, out_streams, GPS_1C);
+        }
+#endif
 #if ENABLE_FPGA
     else if (implementation == "GPS_L1_CA_PCPS_Acquisition_FPGA")
         {

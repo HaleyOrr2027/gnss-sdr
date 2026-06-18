@@ -15,6 +15,17 @@ if(ENABLE_FPGA)
     set(ACQUISITION_LIB_HEADERS ${ACQUISITION_LIB_HEADERS} fpga_acquisition.h)
 endif()
 
+if(ENABLE_CUDA)
+    list(APPEND CUDA_NVCC_FLAGS "-gencode arch=compute_30,code=sm_30; -O3; -use_fast_math -default-stream per-thread")
+    if(CMAKE_VERSION VERSION_GREATER 3.11)
+        set(ACQUISITION_LIB_SOURCES ${ACQUISITION_LIB_SOURCES} cuda_acquisition_kernels.cu)
+        set(ACQUISITION_LIB_HEADERS ${ACQUISITION_LIB_HEADERS} cuda_acquisition_kernels.cuh)
+    else()
+        cuda_include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+        cuda_add_library(cuda_acquisition_kernels_lib STATIC cuda_acquisition_kernels.cuh cuda_acquisition_kernels.cu)
+    endif()
+endif()
+
 list(SORT ACQUISITION_LIB_HEADERS)
 list(SORT ACQUISITION_LIB_SOURCES)
 
@@ -41,6 +52,27 @@ target_link_libraries(acquisition_libs
         algorithms_libs
         core_system_parameters
 )
+
+if(ENABLE_CUDA)
+    if(CMAKE_VERSION VERSION_GREATER 3.11)
+        target_include_directories(acquisition_libs
+            PUBLIC ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+        )
+    else()
+        target_link_libraries(acquisition_libs
+            PUBLIC ${CUDA_LIBRARIES}
+        )
+        target_include_directories(acquisition_libs
+            PUBLIC ${CUDA_INCLUDE_DIRS}
+        )
+    endif()
+
+    set_target_properties(acquisition_libs PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
+        POSITION_INDEPENDENT_CODE ON
+        CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    )
+endif()
 
 if(ENABLE_GLOG_AND_GFLAGS)
     target_link_libraries(acquisition_libs PRIVATE Gflags::gflags Glog::glog)
@@ -70,4 +102,3 @@ if(ENABLE_FPGA)
             core_libs
     )
 endif()
-

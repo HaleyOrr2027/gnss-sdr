@@ -39,8 +39,13 @@
 #include <memory>
 #include <stdexcept>
 
+#define OPENCL_BLOCKS 1
 #if OPENCL_BLOCKS
 #include "pcps_opencl_acquisition_cc.h"
+#endif
+
+#if ENABLE_CUDA
+#include "pcps_cuda_acquisition_cc.h"
 #endif
 
 #if USE_GLOG_AND_GFLAGS
@@ -300,6 +305,14 @@ acquisition_impl_interface_sptr get_acquisition_impl(const ConfigurationInterfac
             return pcps_make_opencl_acquisition_cc(acq_parameters, max_dwells);
         }
 #endif
+
+#if ENABLE_CUDA
+    else if (implementation == "GPS_L1_CA_PCPS_CUDA_Acquisition")
+        {
+            const unsigned int max_dwells = acq_parameters.bit_transition_flag ? 2 : acq_parameters.max_dwells;
+            return pcps_make_cuda_acquisition_cc(acq_parameters, max_dwells);
+        }
+#endif
     else if (implementation == "Galileo_E1_PCPS_8ms_Ambiguous_Acquisition")
         {
             return galileo_pcps_8ms_make_acquisition_cc(acq_parameters);
@@ -331,7 +344,7 @@ PcpsAcquisitionAdapterCustom::PcpsAcquisitionAdapterCustom(
     unsigned int out_streams,
     signal_flag sig_flag)
     : acq_parameters_(get_acq_conf(configuration, role, implementation, sig_flag)),
-      acquisition_cc_(get_acquisition_impl(configuration, role, implementation, acq_parameters_)),
+      acquisition_cc_(get_acquisition_impl(configuration, role, implementation, acq_parameters_)), //Set acquisition_cc_ equal to whatever get_acquisition_impl() returns.
       gnss_synchro_(nullptr),
       channel_(0),
       code_(acq_parameters_.vector_length),

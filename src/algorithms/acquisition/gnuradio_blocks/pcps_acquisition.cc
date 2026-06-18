@@ -39,6 +39,8 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <ctime> // Use for benchmarking / timing
+#include <chrono>
 
 #if USE_GLOG_AND_GFLAGS
 #include <glog/logging.h>
@@ -46,6 +48,9 @@
 #include <absl/log/log.h>
 #endif
 
+int acq_count = 0;
+double total_time = 0.0;
+bool printed_results = false;
 
 namespace
 {
@@ -191,6 +196,19 @@ pcps_acquisition::pcps_acquisition(const Acq_Conf& conf_)
 pcps_acquisition::~pcps_acquisition()
 {
     wait_if_active();
+
+    if (printed_results)
+    {
+        return;
+    } else {
+    printed_results = true;
+    std::cout << std::fixed << std::setprecision(6);
+    std::cout << "\nACQUISITION SPEED / BENCHMARK\n";
+    std::cout << "Attempts: " << acq_count << "\n";
+    std::cout << "Total time: " << total_time << " s\n";
+    std::cout << "Average time: " << total_time / acq_count << " s\n";
+    }
+
 }
 
 
@@ -676,10 +694,32 @@ void pcps_acquisition::acquisition_core(uint64_t sample_count)
 
     lk.unlock();
 
-    // Doppler frequency grid loop, only access variables that doesn't need a lock
+        // Start the timer
+    auto start = std::chrono::steady_clock::now();
+
     doppler_grid(in);
+
+ 
+
     auto result = compute_statistics();
+
+    std::cout << "CPU DEBUG "
+          << "test=" << result.test_statistics
+          << " threshold=" << get_threshold()
+          << " doppler=" << result.doppler
+          << " code_phase=" << result.index_time
+          << "\n";
+          
     result.sample_count = sample_count;
+
+       // Stop the timer
+    auto end = std::chrono::steady_clock::now();
+
+    // Figure out how long it took
+    double elapsed = std::chrono::duration<double>(end - start).count();
+
+    acq_count++;
+    total_time += elapsed;
 
     lk.lock();
 

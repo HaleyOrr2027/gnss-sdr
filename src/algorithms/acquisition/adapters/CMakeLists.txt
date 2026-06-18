@@ -50,6 +50,10 @@ target_link_libraries(acquisition_adapters
         Boost::headers
 )
 
+if(ENABLE_OPENCL)
+    target_compile_definitions(acquisition_adapters PRIVATE -DOPENCL_BLOCKS=1)
+endif()
+
 if(ENABLE_GLOG_AND_GFLAGS)
     target_link_libraries(acquisition_adapters PRIVATE Glog::glog)
     target_compile_definitions(acquisition_adapters PRIVATE -DUSE_GLOG_AND_GFLAGS=1)
